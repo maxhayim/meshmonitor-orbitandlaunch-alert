@@ -14,7 +14,7 @@ All output below was produced by `orbit_and_launch_alert.py` using the **synthet
 !ola satellites   → {"response": "🛰️ ISS 18:45 EDT 40° | ISS Sun 02:50 EDT 11° | ISS Sun 04:24 EDT 31°"}
 !ola sat 25544    → {"response": "🛰️ ISS | 18:45 EDT | MAX 40° | 10MIN | SW→NE"}
 !ola visible      → {"response": "🌌 No predicted visible passes in 24h"}
-!ola status       → {"response": "🟢 OLA v1.0.0 | mode launches | LL2 0M ago | GP no cache | sgp4 ok | loc ok | ledger 0"}
+!ola status       → {"response": "🟢 OLA v1.0.1 | mode launches | LL2 0M ago | GP no cache | sgp4 ok | loc ok | ledger 0"}
 !ola help         → {"response": "!ola [launch|launches|iss|satellites|sat <NORAD>|visible|status|demo|help]"}
 !ola sat abc      → {"response": "⚠️ Invalid NORAD ID 'abc'"}
 !ola rocketz      → {"response": "❓ Unknown 'rocketz' | try !ola help"}

@@ -67,7 +67,7 @@ Running Orbit and Launch Alert standalone **and** inside MeshMonitor with separa
 
 Common groups: `stations` (ISS, Tiangong, visiting vehicles), `visual` (bright objects), `amateur` (amateur radio), `noaa`, `weather`, `starlink`, `active`. Any valid CelesTrak group name can be used.
 
-Fields used: `OBJECT_NAME`, `OBJECT_ID`, `NORAD_CAT_ID`, `EPOCH`, `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, `RA_OF_ASC_NODE`, `ARG_OF_PERICENTER`, `MEAN_ANOMALY`, `BSTAR`, `MEAN_MOTION_DOT`, `MEAN_MOTION_DDOT`. Incomplete or non-numeric records are dropped. An unknown `CATNR` (CelesTrak answers `No GP data found`) is reported as "not found".
+Fields used: `OBJECT_NAME`, `OBJECT_ID`, `NORAD_CAT_ID`, `EPOCH`, `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, `RA_OF_ASC_NODE`, `ARG_OF_PERICENTER`, `MEAN_ANOMALY`, `BSTAR`, `MEAN_MOTION_DOT`, `MEAN_MOTION_DDOT`. Incomplete or non-numeric records are dropped. An unknown `CATNR` (CelesTrak answers HTTP 404, or `No GP data found` in older responses) is reported as "not found" and does not trigger backoff.
 
 ### Download etiquette
 
