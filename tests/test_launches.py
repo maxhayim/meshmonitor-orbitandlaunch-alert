@@ -138,7 +138,7 @@ def test_restart_persistence(tmp_path):
     cfg = cfg_with()
     s1 = ola.Store(str(tmp_path))
     assert run_alerts(s1, cfg, LAUNCH_NOW)
-    s1.flush()
+    s1.flush(LAUNCH_NOW.timestamp())
     s2 = ola.Store(str(tmp_path))  # simulated restart
     assert run_alerts(s2, cfg, LAUNCH_NOW + timedelta(minutes=1)) == []
 

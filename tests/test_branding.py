@@ -30,12 +30,12 @@ def test_version_constants_agree():
     head = read(os.path.join(ROOT, "orbit_and_launch_alert.py"))[:1024]
     assert "# mm_meta:" in head  # MeshMonitor reads mm_meta from the first 1KB
     assert "#   name: Orbit and Launch Alert" in head
-    assert "#   version: 1.0.0" in head
+    assert "#   version: 1.0.1" in head
     assert "#   source: maxhayim/meshmonitor-orbitandlaunch-alert/orbit_and_launch_alert.py" in head
-    assert ola.OLA_VERSION == "v1.0.0"
-    assert "Orbit and Launch Alert — v1.0.0" in head
+    assert ola.OLA_VERSION == "v1.0.1"
+    assert "Orbit and Launch Alert — v1.0.1" in head
     changelog = read(os.path.join(ROOT, "CHANGELOG.md"))
-    assert "## [v1.0.0]" in changelog
+    assert "## [v1.0.1]" in changelog
 
 
 def test_script_starts_with_shebang():

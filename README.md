@@ -10,7 +10,7 @@
     <img src="https://img.shields.io/badge/License-MIT-green" alt="License">
   </a>
   <a href="https://github.com/maxhayim/meshmonitor-orbitandlaunch-alert/releases">
-    <img src="https://img.shields.io/badge/Release-v1.0.0-orange" alt="Release">
+    <img src="https://img.shields.io/badge/Release-v1.0.1-orange" alt="Release">
   </a>
   <a href="https://github.com/maxhayim/meshmonitor-orbitandlaunch-alert/actions/workflows/tests.yml">
     <img src="https://github.com/maxhayim/meshmonitor-orbitandlaunch-alert/actions/workflows/tests.yml/badge.svg" alt="Tests">
@@ -315,7 +315,7 @@ Disabled unless `OLA_MQTT_HOST` is set. Uses `mosquitto_pub`, the same approach 
 ```json
 {
   "source": "orbit-and-launch-alert",
-  "version": "v1.0.0",
+  "version": "v1.0.1",
   "ts": "2026-11-04T12:00:00Z",
   "type": "satellite_pass",
   "mode": "satellites",

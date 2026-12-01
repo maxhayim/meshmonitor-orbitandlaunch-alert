@@ -3,6 +3,19 @@
 All notable changes to Orbit and Launch Alert are documented here.
 This project uses [Semantic Versioning](https://semver.org/) with its own version sequence.
 
+## [v1.0.1] — 2026-11-30
+
+First run against the live providers. Fixes two problems the offline fixtures could not show.
+
+### Fixed
+- An unknown NORAD ID (`!ola sat 99999999`) put all CelesTrak requests into backoff, so `!ola visible` and `!ola satellites` failed until it expired. CelesTrak now answers an unknown catalog number with HTTP 404; this is treated as "not found" and no longer counts as a provider failure.
+- Docked spacecraft and station modules (Poisk, Soyuz, Progress, Nauka, Tianzhou, Shenzhou…) in the `stations` group were listed as separate passes, and on a Timer Trigger each one could send its own alert. Passes of objects flying together are now merged into one, preferring the ISS or Tiangong.
+- Satellite error replies now give the real reason (`HTTP 503`, `backing off`, `rate limited`) instead of always saying "offline, no cache".
+- The dedupe ledger was pruned with the wall clock instead of the run's clock. No effect in normal use, but a test began failing once the date moved past its fixture.
+
+### Verified
+- Live Launch Library 2 (`2.3.0`) and CelesTrak GP requests: every `!ola` command, Timer Trigger output and dedupe, the `starlink` group (≈2 s).
+
 ## [v1.0.0] — 2026-11-04
 
 Initial release: rocket launches and satellite tracking for MeshMonitor.

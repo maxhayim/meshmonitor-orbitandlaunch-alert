@@ -152,6 +152,6 @@ def test_event_schema_has_no_secrets():
                            "OLA_LAT": "25.7816", "OLA_LON": "-80.2220", "OLA_MODE": "satellites"})
     ev = ola.build_event(cfg, "satellite_pass", "🛰️ ISS | 20:15", {"norad": 25544}, LAUNCH_NOW)
     assert set(ev) == {"source", "version", "ts", "type", "mode", "geo", "message", "data"}
-    assert ev["source"] == "orbit-and-launch-alert" and ev["version"] == "v1.0.0"
+    assert ev["source"] == "orbit-and-launch-alert" and ev["version"] == "v1.0.1"
     assert ev["ts"] == "2026-11-05T12:00:00Z" and ev["geo"] == {"lat": 25.7816, "lon": -80.222}
     assert "s3cret" not in json.dumps(ev) and "tok" not in json.dumps(ev)

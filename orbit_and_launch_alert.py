@@ -3,11 +3,11 @@
 #   name: Orbit and Launch Alert
 #   emoji: 🚀
 #   language: Python
-#   version: 1.0.0
+#   version: 1.0.1
 #   author: maxhayim
 #   source: maxhayim/meshmonitor-orbitandlaunch-alert/orbit_and_launch_alert.py
 """
-Orbit and Launch Alert — v1.0.0
+Orbit and Launch Alert — v1.0.1
 
 A lightweight MeshMonitor script providing emoji-based rocket launch
 notifications, satellite overpass predictions, and ISS visibility alerts over
@@ -51,7 +51,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-OLA_VERSION = "v1.0.0"
+OLA_VERSION = "v1.0.1"
 OLA_SOURCE = "orbit-and-launch-alert"
 OLA_REPO_URL = "https://github.com/maxhayim/meshmonitor-orbitandlaunch-alert"
 USER_AGENT = f"{OLA_SOURCE}/{OLA_VERSION} (+{OLA_REPO_URL})"
@@ -758,8 +758,8 @@ class Store:
         if len(self.suppress) > self.LEDGER_MAX:
             self.suppress.clear()
 
-    def flush(self) -> None:
-        self.prune(time.time())
+    def flush(self, now: Optional[float] = None) -> None:
+        self.prune(time.time() if now is None else now)
         atomic_write_json(
             self.state_path,
             {"version": OLA_VERSION, "ledger": self.ledger, "seen": self.seen,
@@ -1305,6 +1305,8 @@ def fetch_gp(cfg: Config, query: Dict[str, str]) -> List[Dict[str, Any]]:
     except ProviderError as e:
         if e.code == 403:  # CelesTrak blocks clients that re-download too often
             raise RateLimited("CelesTrak 403 (download limit)", 7200)
+        if e.code == 404:  # unknown CATNR/GROUP: "not found", not a provider outage
+            return []
         raise
     return parse_gp_payload(body)
 
@@ -1490,6 +1492,32 @@ def _sat_display_name(rec: Dict[str, Any]) -> str:
     return name[:20] or str(norad)
 
 
+PRIMARY_NORADS = (ISS_NORAD, TIANGONG_NORAD)
+
+
+def merge_co_orbiting(passes: List[SatPass], order: Dict[int, int]) -> List[SatPass]:
+    """Collapse passes of objects flying together (docked craft, station modules).
+
+    CelesTrak's `stations` group lists e.g. ISS, Poisk, Soyuz and Progress separately;
+    docked they produce the same pass, which would waste airtime. Two passes merge when
+    their culmination is within 30 s, peak elevation within 0.5° and peak azimuth
+    within 1°. The station itself (ISS/Tiangong) is preferred, then the earlier record.
+    """
+    def rank(p: SatPass) -> Tuple[int, int]:
+        return (0 if p.norad in PRIMARY_NORADS else 1, order.get(p.norad, len(order)))
+
+    kept: List[SatPass] = []
+    for p in sorted(passes, key=rank):
+        dup = next((k for k in kept
+                    if abs((k.tca - p.tca).total_seconds()) <= 30
+                    and abs(k.max_el - p.max_el) <= 0.5
+                    and abs((k.max_az - p.max_az + 180) % 360 - 180) <= 1.0), None)
+        if dup is None:
+            kept.append(p)
+    kept.sort(key=lambda p: p.aos)
+    return kept
+
+
 def find_passes(rec: Dict[str, Any], lat: float, lon: float, alt_m: float, start: datetime,
                 hours: float, min_el: float, step_s: int = 30, evaluate_visibility: bool = True,
                 deadline: Optional[float] = None) -> List[SatPass]:
@@ -1666,6 +1694,11 @@ class Engine:
                 errs.append(f"{g}: {e}")
         return list(recs.values()), provs, errs
 
+    def no_data_msg(self, errs: List[str], what: str = "") -> str:
+        """Explain why no orbital data was available, using the real error."""
+        reason = errs[0].split(": ", 1)[-1] if errs else "no data"
+        return clamp_text(f"⚠️ No orbital data{what} ({reason})", self.cfg.max_len)
+
     def passes(self, recs: List[Dict[str, Any]], min_el: Optional[float] = None,
                visibility: bool = True, hours: Optional[float] = None) -> Tuple[List[SatPass], List[str]]:
         """Predict passes for records, skipping expired elements."""
@@ -1696,8 +1729,10 @@ class Engine:
             if time.monotonic() > deadline:
                 notes.append("compute budget reached")
                 break
-        out.sort(key=lambda p: p.aos)
-        return out, notes
+        order = {}
+        for i, rec in enumerate(recs):
+            order.setdefault(int(rec["NORAD_CAT_ID"]), i)
+        return merge_co_orbiting(out, order), notes
 
     @staticmethod
     def no_pass_problem(notes: List[str]) -> Optional[str]:
@@ -1739,7 +1774,7 @@ class Engine:
         if not recs:
             if errs and "not found" in errs[0]:
                 return f"⚠️ NORAD {norad} not found in CelesTrak data"
-            return f"⚠️ No orbital data for #{norad} (offline, no cache)"
+            return self.no_data_msg(errs, f" for #{norad}")
         try:
             passes, notes = self.passes(recs)
         except ProviderError as e:
@@ -1768,7 +1803,7 @@ class Engine:
         ids, groups = self._satellite_targets()
         recs, provs, errs = self.gp_records(ids=ids, groups=groups)
         if not recs:
-            return "⚠️ No orbital data (offline, no cache)" if errs else "🛰️ No satellites configured"
+            return self.no_data_msg(errs) if errs else "🛰️ No satellites configured"
         try:
             passes, notes = self.passes(recs, visibility=False)
         except ProviderError as e:
@@ -1794,7 +1829,7 @@ class Engine:
             ids = [ISS_NORAD] + ids
         recs, provs, errs = self.gp_records(ids=ids, groups=groups)
         if not recs:
-            return "⚠️ No orbital data (offline, no cache)"
+            return self.no_data_msg(errs)
         try:
             passes, notes = self.passes(recs, min_el=VISIBLE_MIN_EL_DEG, visibility=True)
         except ProviderError as e:
@@ -2204,7 +2239,7 @@ def run_meshmonitor_command(message: str, env: Optional[Dict[str, str]] = None, 
         engine = engine or Engine(cfg, in_meshmonitor=True)
         text = handle_command(engine, args)
         try:
-            engine.store.flush()
+            engine.store.flush(engine.now_fn().timestamp())
         except OSError as e:
             _log(f"state write failed: {e}")
     except Exception as e:  # never leak a traceback onto stdout
@@ -2228,7 +2263,7 @@ def run_timer(env: Optional[Dict[str, str]] = None, engine: Optional[Engine] = N
     try:
         engine = engine or Engine(cfg, in_meshmonitor=True)
         alerts = engine.cycle()
-        engine.store.flush()
+        engine.store.flush(engine.now_fn().timestamp())
         for a in alerts:
             mqtt_publish(cfg, build_event(cfg, a.type, a.message, a.data), env)
         mm_out_many([a.message for a in alerts], cfg.max_len, stream)
@@ -2274,7 +2309,7 @@ def run_standalone(argv: List[str]) -> int:
         for a in engine.cycle():
             emit(cfg, a.type, a.message, a.data)
         try:
-            engine.store.flush()
+            engine.store.flush(engine.now_fn().timestamp())
         except OSError as e:
             _status(f"⚠️ Could not write state: {e}")
         if once:

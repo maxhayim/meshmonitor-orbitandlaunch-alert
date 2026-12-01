@@ -123,7 +123,24 @@ def test_expired_elements_refused(make_engine, http):
 def test_missing_satellite_data_offline(make_engine, http):
     http.route("CATNR=25544", exc=ola.ProviderError("network error: down"))
     eng = make_engine({"OLA_MODE": "iss", **MIAMI}, now=SAT_NOW)
-    assert eng.cmd_iss().startswith("⚠️ No orbital data")
+    assert eng.cmd_iss() == "⚠️ No orbital data for #25544 (network error: down)"
+
+
+def test_unknown_norad_404_is_not_found_and_does_not_back_off(make_engine, http):
+    # Live CelesTrak (2026-11) answers an unknown CATNR with HTTP 404, not "No GP data found".
+    http.route("CATNR=88888", exc=ola.ProviderError("HTTP 404", 404))
+    eng = make_engine({"OLA_MODE": "iss", **MIAMI}, now=SAT_NOW)
+    assert eng.cmd_sat(88888) == "⚠️ NORAD 88888 not found in CelesTrak data"
+    assert not eng.store.in_backoff("celestrak", SAT_NOW.timestamp())
+    assert eng.cmd_iss().startswith("🛰️ ISS")
+
+
+def test_other_gp_http_errors_still_back_off(make_engine, http):
+    http.route("CATNR=25544", exc=ola.ProviderError("HTTP 503", 503))
+    eng = make_engine({"OLA_MODE": "iss", **MIAMI}, now=SAT_NOW)
+    assert eng.cmd_iss() == "⚠️ No orbital data for #25544 (HTTP 503)"
+    assert eng.store.in_backoff("celestrak", SAT_NOW.timestamp())
+    assert eng.cmd_visible() == "⚠️ No orbital data (backing off)"
 
 
 def test_location_required(make_engine, http):
@@ -165,3 +182,36 @@ def test_group_cap(make_engine, http):
 def test_expired_elements_reported_by_every_command(make_engine, http, cmd):
     eng = make_engine({"OLA_MODE": "iss", **MIAMI}, now=SAT_NOW + timedelta(days=19))
     assert getattr(eng, cmd)().startswith("⚠️ ISS ELEMENTS EXPIRED"), cmd
+
+
+# --- co-orbiting objects (docked craft in the live `stations` group) ---------------------
+
+DOCKED = [dict(ISS, NORAD_CAT_ID=49044, OBJECT_NAME="ISS (NAUKA)"),
+          dict(ISS, NORAD_CAT_ID=60000, OBJECT_NAME="SOYUZ-MS 99"),
+          ISS]  # station listed last on purpose: it must still win
+TRAILING = dict(ISS, NORAD_CAT_ID=60001, OBJECT_NAME="TRAILER", MEAN_ANOMALY=ISS["MEAN_ANOMALY"] - 3)
+
+
+def test_docked_craft_collapse_to_station(make_engine, http):
+    http.route("GROUP=stations", json.dumps(DOCKED + [TRAILING]).encode())
+    eng = make_engine({"OLA_MODE": "satellites", **MIAMI, "OLA_MIN_ELEVATION_DEG": "10"}, now=SAT_NOW)
+    passes, _ = eng.passes(eng.gp_records(groups=["stations"])[0], visibility=False, hours=12)
+    names = [p.name for p in passes]
+    assert names == ["ISS", "TRAILER"], names  # 3° behind (~45 s) is a separate object
+    resp = eng.cmd_satellites()
+    assert "SOYUZ" not in resp and "NAUKA" not in resp, resp
+    assert resp.count("ISS ") == resp.count("TRAILER ") == 3, resp  # one entry per real pass
+
+
+def test_docked_craft_send_one_timer_alert(make_engine, http):
+    http.route("GROUP=stations", json.dumps(DOCKED).encode())
+    eng = make_engine({"OLA_MODE": "satellites", **MIAMI, "OLA_MIN_ELEVATION_DEG": "10",
+                       "OLA_SATELLITE_GROUPS": "stations", "OLA_PASS_ALERT_MINUTES": "10"},
+                      now=datetime(2008, 9, 20, 22, 40, tzinfo=timezone.utc))
+    alerts = eng.cycle()
+    assert [a.type for a in alerts] == ["iss_pass"], [a.message for a in alerts]
+
+
+def test_merge_keeps_distinct_passes():
+    p = ola.find_passes(ISS, LAT, LON, 0, SAT_NOW, 24, 10, evaluate_visibility=False)
+    assert ola.merge_co_orbiting(p, {}) == p  # different passes of one object never merge

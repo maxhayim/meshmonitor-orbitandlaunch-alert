@@ -120,7 +120,7 @@ def test_status_command(make_engine, http):
     eng = make_engine({"OLA_MODE": "launches"})
     run_cmd(eng, "!ola launch")
     resp = run_cmd(eng, "!ola status")["response"]
-    assert resp.startswith("🟢 OLA v1.0.0") and "LL2 0M ago" in resp
+    assert resp.startswith("🟢 OLA v1.0.1") and "LL2 0M ago" in resp
 
 
 # --- invalid input ---------------------------------------------------------------
