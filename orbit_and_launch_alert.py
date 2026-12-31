@@ -3,11 +3,11 @@
 #   name: Orbit and Launch Alert
 #   emoji: 🚀
 #   language: Python
-#   version: 1.0.1
+#   version: 1.1.0
 #   author: maxhayim
 #   source: maxhayim/meshmonitor-orbitandlaunch-alert/orbit_and_launch_alert.py
 """
-Orbit and Launch Alert — v1.0.1
+Orbit and Launch Alert — v1.1.0
 
 A lightweight MeshMonitor script providing emoji-based rocket launch
 notifications, satellite overpass predictions, and ISS visibility alerts over
@@ -51,7 +51,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-OLA_VERSION = "v1.0.1"
+OLA_VERSION = "v1.1.0"
 OLA_SOURCE = "orbit-and-launch-alert"
 OLA_REPO_URL = "https://github.com/maxhayim/meshmonitor-orbitandlaunch-alert"
 USER_AGENT = f"{OLA_SOURCE}/{OLA_VERSION} (+{OLA_REPO_URL})"

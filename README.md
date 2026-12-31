@@ -10,7 +10,7 @@
     <img src="https://img.shields.io/badge/License-MIT-green" alt="License">
   </a>
   <a href="https://github.com/maxhayim/meshmonitor-orbitandlaunch-alert/releases">
-    <img src="https://img.shields.io/badge/Release-v1.0.1-orange" alt="Release">
+    <img src="https://img.shields.io/badge/Release-v1.1.0-orange" alt="Release">
   </a>
   <a href="https://github.com/maxhayim/meshmonitor-orbitandlaunch-alert/actions/workflows/tests.yml">
     <img src="https://github.com/maxhayim/meshmonitor-orbitandlaunch-alert/actions/workflows/tests.yml/badge.svg" alt="Tests">
@@ -315,7 +315,7 @@ Disabled unless `OLA_MQTT_HOST` is set. Uses `mosquitto_pub`, the same approach 
 ```json
 {
   "source": "orbit-and-launch-alert",
-  "version": "v1.0.1",
+  "version": "v1.1.0",
   "ts": "2026-11-04T12:00:00Z",
   "type": "satellite_pass",
   "mode": "satellites",
@@ -332,6 +332,19 @@ Disabled unless `OLA_MQTT_HOST` is set. Uses `mosquitto_pub`, the same approach 
 ## 🌍 Remote Access (VPN)
 
 If you host MeshMonitor, a cache volume, or an MQTT broker at home, reach them securely with a VPN such as **Tailscale**: no port forwarding, encrypted, and it works behind NAT / CGNAT. Point `OLA_MQTT_HOST` at a Tailscale IP or MagicDNS name. Tailscale is optional.
+
+---
+
+## Mesh etiquette
+
+This script follows MeshMonitor's [Bot, Script and Add-on Etiquette](https://meshmonitor.org/features/bot-etiquette). Before you turn it on, ask your local mesh group where automated messages belong.
+
+- **What it sends:** launch countdown alerts (and satellite passes, if you turn them on) for the sites you choose, and replies to `!ola` commands.
+- **Length:** each message fits in one packet: 200 characters or less.
+- **Where:** an agreed channel for launches or bots (for example `launches` / `#launches`), or answer `!ola` by DM. Never the default public channel (Meshtastic LongFast primary, MeshCore Public) unless your mesh says it's fine.
+- **Timer interval:** every 5 minutes. It checks that often but sends only when a launch reaches an alert point; most runs send nothing.
+- **Cooldown:** set a cooldown on the `!ola` Auto Responder trigger, preferably per node. Timer Triggers have no cooldown; the ledger in `OLA_CACHE_DIR` sends each alert once, and `OLA_SUPPRESS_MINUTES` keeps the same message from repeating within that many minutes.
+- **When it has nothing to say** (no new alert, a feed is down, bad input), it sends nothing. Errors go to the log, never to the mesh.
 
 ---
 
