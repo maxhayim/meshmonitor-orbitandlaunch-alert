@@ -337,7 +337,10 @@ If you host MeshMonitor, a cache volume, or an MQTT broker at home, reach them s
 
 ## Mesh etiquette
 
-This script follows MeshMonitor's [Bot, Script and Add-on Etiquette](https://meshmonitor.org/features/bot-etiquette). Before you turn it on, ask your local mesh group where automated messages belong.
+This script follows MeshMonitor's [Bot, Script and Add-on Etiquette](https://meshmonitor.org/features/bot-etiquette). **Before you turn it on:**
+
+1. **Check with your local mesh group.** Ask whether they want launch and satellite alerts on the mesh, and which channel they use for them. Someone may already run the same alerts: join their channel instead of adding a second copy.
+2. **Set up a channel for these alerts** if your mesh doesn't have one, for example `launches` on Meshtastic (no `#`, 11 characters at most) or `#launches` on MeshCore. People who want the alerts add the channel, and everyone else never hears them.
 
 - **What it sends:** launch countdown alerts (and satellite passes, if you turn them on) for the sites you choose, and replies to `!ola` commands.
 - **Length:** each message fits in one packet: 200 characters or less.
