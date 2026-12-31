@@ -404,6 +404,43 @@ class Config:
         return self.lat is not None and self.lon is not None
 
 
+
+
+# ---------------------------------------------------------------------------
+# --instance: one data folder per timer
+# ---------------------------------------------------------------------------
+
+INSTANCE_RE = re.compile(r"[A-Za-z0-9_-]{1,32}")
+
+
+def instance_name(argv: Optional[List[str]] = None) -> str:
+    """The NAME from `--instance=NAME` (or `--instance NAME`), or "".
+
+    A MeshMonitor timer passes it in its Script arguments. Each instance keeps
+    its own data folder, so two timers running this script (for example one on
+    Meshtastic and one on MeshCore) never share a record of what was sent.
+    Raises ValueError for a name that is not 1-32 letters, digits, - or _.
+    """
+    args = sys.argv[1:] if argv is None else argv
+    for i, arg in enumerate(args):
+        if arg.startswith("--instance="):
+            name = arg.split("=", 1)[1].strip()
+        elif arg == "--instance" and i + 1 < len(args):
+            name = args[i + 1].strip()
+        else:
+            continue
+        if not INSTANCE_RE.fullmatch(name):
+            raise ValueError(f"--instance must be 1-32 letters, digits, - or _ (got {name!r})")
+        return name
+    return ""
+
+
+def with_instance(path: str, argv: Optional[List[str]] = None) -> str:
+    """`path` with `_NAME` appended when `--instance=NAME` was given."""
+    name = instance_name(argv)
+    return f"{path.rstrip(os.sep)}_{name}" if name else path
+
+
 def load_config(env: Optional[Dict[str, str]] = None) -> Config:
     """Build a Config from the environment. Invalid values are collected in
     cfg.errors (never silently replaced by defaults)."""
@@ -565,6 +602,10 @@ def load_config(env: Optional[Dict[str, str]] = None) -> Config:
     cache_dir = get("OLA_CACHE_DIR", "./cache") or "./cache"
     if not os.path.isabs(cache_dir):
         cache_dir = os.path.normpath(os.path.join(SCRIPT_DIR, cache_dir))
+    try:
+        cache_dir = with_instance(cache_dir)
+    except ValueError as e:
+        errors.append(str(e))
     cfg.cache_dir = cache_dir
     cfg.http_timeout = get_int("OLA_HTTP_TIMEOUT", 10, 1, 60)
 

@@ -292,7 +292,7 @@ MeshMonitor's **Timer Triggers** run a script on a cron schedule and send its ou
 - `{"response": ""}` when nothing is due (MeshMonitor sends nothing), or
 - `{"response": "..."}` / `{"responses": ["...", "..."]}` with new alerts.
 
-The persistent ledger in `OLA_CACHE_DIR` makes sure each alert goes out once. A schedule of `*/5 * * * *` works well. Launch data is still fetched at most every 15 minutes.
+The persistent ledger in `OLA_CACHE_DIR` makes sure each alert goes out once. Running it from two timers (for example one on Meshtastic and one on MeshCore)? Give one of them `--instance=meshtastic` in **Script arguments**, so it keeps its own ledger (`OLA_CACHE_DIR` with `_meshtastic` appended) and both timers get every alert. A schedule of `*/5 * * * *` works well. Launch data is still fetched at most every 15 minutes.
 
 You can also run the script standalone (`python3 orbit_and_launch_alert.py`) as a long-running poller that prints alerts and optionally publishes them to MQTT.
 
